@@ -35,6 +35,12 @@ Para limpar os ficheiros compilados: `make clean`.
 
 ## Estado
 
-A validação de desenvolvimento passou 52 verificações com um tarifador simulado, incluindo execução no Debian. A integração com o tarifador oficial continua por validar quando for disponibilizado.
+Versão do checkpoint entregue por Ricardo Santos (2024117073) e Yasmine Pina (2024153072), importada do ZIP fornecido em 16/11/2026. O código, o makefile e o relatório foram preservados tal como constam desse ZIP.
 
-Este repositório contém o código da Meta 1. Os testes de desenvolvimento, o simulador, os materiais das aulas e os ficheiros temporários ficam fora do repositório. O relatório, a declaração de autoria/contribuições e o anexo de utilização de IA exigidos pelo enunciado ainda têm de ser concluídos para a entrega.
+- `Relatório do Checkpoint SO.pdf`: relatório incluído na entrega.
+- O ZIP original completo e a cópia de segurança da versão local anterior estão em `apoio_nao_entregar/`, fora deste repositório.
+- Executáveis, ficheiros `.o`, testes de desenvolvimento e materiais das aulas ficam fora do Git.
+
+O makefile entregue também inclui `make run`, que define `CENTRAL_PIPE=/tmp/pipe_central` antes de arrancar. Para localizar o tarifador na pasta de apoio, define `BINDIR` conforme indicado acima.
+
+Os resultados de testes de versões anteriores não constituem validação desta entrega.

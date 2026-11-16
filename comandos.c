@@ -1,14 +1,10 @@
 #include "comandos.h"
 #include "config.h"
-#include <errno.h>
-#include <limits.h>
-#include <math.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 int analisar_comando(const char *linha, Comando *saida, char *erro, size_t tam) {
-    char copia[TAM_LINHA], *palavras[5], *p, *fim;
+    char copia[TAM_LINHA], *palavras[5], *p;
     int n = 0;
     Comando c = {0};
     if (strlen(linha) >= sizeof copia) {
@@ -25,15 +21,13 @@ int analisar_comando(const char *linha, Comando *saida, char *erro, size_t tam) 
     if (!strcmp(palavras[0], "pedido")) {
         if (n != 4 || strlen(palavras[1]) > MAX_LOCAL ||
             strlen(palavras[2]) > MAX_LOCAL) goto uso_pedido;
-        errno = 0;
-        c.peso = strtod(palavras[3], &fim);
-        if (errno == ERANGE || *fim || !isfinite(c.peso) || c.peso <= 0)
+        if (real_nao_negativo(palavras[3], &c.peso) || c.peso <= 0)
             goto uso_pedido;
         c.tipo = CMD_PEDIDO;
         strcpy(c.origem, palavras[1]);
         strcpy(c.destino, palavras[2]);
     } else if (!strcmp(palavras[0], "prazo")) {
-        if (n != 2 || inteiro_positivo(palavras[1], INT_MAX, &c.prazo)) {
+        if (n != 2 || inteiro_positivo(palavras[1], MAX_INTEIRO, &c.prazo)) {
             snprintf(erro, tam, "Uso: prazo <inteiro positivo>.");
             return -1;
         }

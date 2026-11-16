@@ -4,7 +4,6 @@
 #include "estafeta.h"
 #include <errno.h>
 #include <fcntl.h> /* open e O_CREAT/O_EXCL; nao se usa a funcao fcntl */
-#include <math.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -138,7 +137,7 @@ static pid_t iniciar_tarifador(const ConfigCentral *cfg) {
 }
 
 static int tarifar(const Comando *cmd) {
-    char envio[TAM_LINHA], resposta[TAM_LINHA], extra;
+    char envio[TAM_LINHA], resposta[TAM_LINHA], *texto_distancia, *texto_valor;
     double distancia, valor;
     int n = snprintf(envio, sizeof envio, "%s %s %.17g\n", cmd->origem, cmd->destino, cmd->peso);
     if (n < 0 || n >= (int)sizeof envio ||
@@ -147,14 +146,21 @@ static int tarifar(const Comando *cmd) {
         fprintf(stderr, "Erro: comunicacao com tarifador interrompida.\n");
         return -1;
     }
-    if (sscanf(resposta, " %lf %lf %c", &distancia, &valor, &extra) != 2 ||
-        !isfinite(distancia) || !isfinite(valor) || distancia < 0 || valor < 0) {
-        fprintf(stderr, "Erro: resposta invalida do tarifador.\n");
-        return -1;
-    }
+    /* Exigir dois campos separados por espacos: sscanf("%lf %lf")
+     * tambem aceitaria "1+2" como dois numeros. strtod permite ainda
+     * detetar valores fora do intervalo representavel (ERANGE). */
+    texto_distancia = strtok(resposta, " \t\r\n");
+    texto_valor = strtok(NULL, " \t\r\n");
+    if (!texto_distancia || !texto_valor || strtok(NULL, " \t\r\n"))
+        goto resposta_invalida;
+    if (real_nao_negativo(texto_distancia, &distancia) ||
+        real_nao_negativo(texto_valor, &valor)) goto resposta_invalida;
     printf("Pedido tarifado: %s -> %s; peso=%.3f kg; distancia=%.3f km; valor=%.2f EUR\n",
            cmd->origem, cmd->destino, cmd->peso, distancia, valor);
     return 0;
+resposta_invalida:
+    fprintf(stderr, "Erro: resposta invalida do tarifador.\n");
+    return -1;
 }
 
 static void mostrar_stats(const Estatisticas *s) {
@@ -227,9 +233,11 @@ int main(int argc, char **argv) {
     fechar_canal(&fd_envio); /* EOF no stdin do tarifador */
     fechar_canal(&fd_resposta);
     if (c.pid_tarifador > 0) {
-        do { esperado = waitpid(c.pid_tarifador, &estado, 0); }
+        /* So existe um filho nesta meta: wait recolhe o tarifador,
+         * como no exemplo traduz.c das aulas. */
+        do { esperado = wait(&estado); }
         while (esperado < 0 && errno == EINTR);
-        if (esperado < 0) { perror("waitpid"); resultado = EXIT_FAILURE; }
+        if (esperado < 0) { perror("wait"); resultado = EXIT_FAILURE; }
         else if (!parar && (!WIFEXITED(estado) || WEXITSTATUS(estado) != 0)) {
             fprintf(stderr, "Tarifador terminou com erro.\n"); resultado = EXIT_FAILURE;
         }

@@ -1,9 +1,25 @@
 #include "config.h"
 #include <errno.h>
-#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+
+int real_nao_negativo(const char *texto, double *resultado) {
+    char *fim;
+    double n;
+    if (!texto || !*texto) return -1;
+    /* Apenas caracteres de numeros decimais. Assim, nan/inf nao chegam
+     * a conversao. strtod verifica a sintaxe e ERANGE deteta overflow. */
+    for (const char *p = texto; *p; ++p)
+        if ((*p < '0' || *p > '9') && *p != '.' && *p != '+' &&
+            *p != '-' && *p != 'e' && *p != 'E') return -1;
+    errno = 0;
+    n = strtod(texto, &fim);
+    if (errno == ERANGE || fim == texto || *fim || n < 0) return -1;
+    *resultado = n;
+    return 0;
+}
 
 int inteiro_positivo(const char *texto, int maximo, int *resultado) {
     char *fim;
@@ -30,10 +46,10 @@ int ler_config(int argc, char **argv, ConfigCentral *saida,
     c.prazo_aceitacao = PRAZO_PADRAO;
     c.max_estafetas = ESTAFETAS_PADRAO;
     for (int i = 1; i < argc; ++i) {
-        if ((!strcmp(argv[i], "-p") && !viu_p) && i + 1 < argc) {
+        if (strcmp(argv[i], "-p") == 0 && !viu_p && i + 1 < argc) {
             prazo = argv[++i];
             viu_p = 1;
-        } else if ((!strcmp(argv[i], "-m") && !viu_m) && i + 1 < argc) {
+        } else if (strcmp(argv[i], "-m") == 0 && !viu_m && i + 1 < argc) {
             maximo = argv[++i];
             viu_m = 1;
         } else {
@@ -41,8 +57,8 @@ int ler_config(int argc, char **argv, ConfigCentral *saida,
             return -1;
         }
     }
-    if (prazo && inteiro_positivo(prazo, INT_MAX, &c.prazo_aceitacao)) {
-        snprintf(erro, tamanho, "PRAZOACEITA/-p deve ser inteiro positivo ate %d.", INT_MAX);
+    if (prazo && inteiro_positivo(prazo, MAX_INTEIRO, &c.prazo_aceitacao)) {
+        snprintf(erro, tamanho, "PRAZOACEITA/-p deve ser inteiro positivo ate %d.", MAX_INTEIRO);
         return -1;
     }
     if (maximo && inteiro_positivo(maximo, MAX_ESTAFETAS, &c.max_estafetas)) {

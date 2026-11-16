@@ -2,7 +2,7 @@
 #define ENTREGA_COMANDOS_H
 
 #include "comum.h"
-#include <stddef.h>
+#include <stdio.h> /* declara size_t */
 
 typedef enum {
     CMD_VAZIO, CMD_PEDIDO, CMD_STATS, CMD_ENCERRA,

@@ -1,7 +1,7 @@
 #ifndef ENTREGA_COMUM_H
 #define ENTREGA_COMUM_H
 
-#include <sys/types.h>
+#include <unistd.h> /* pid_t e ssize_t em POSIX */
 #include <time.h>
 
 /* Limites e valores do enunciado. */
@@ -23,6 +23,9 @@
 #define TAM_CAMINHO 256
 #define TAM_TEXTO 256
 #define TAM_LINHA 512
+/* Todos os bits unsigned a 1; retirar o bit de sinal antes de converter.
+ * Limite de int no Linux, sem depender de limits.h. */
+#define MAX_INTEIRO ((int)(~0U >> 1))
 #define MARCADOR_CENTRAL "/tmp/entrega_so_central.lock"
 
 typedef enum {
